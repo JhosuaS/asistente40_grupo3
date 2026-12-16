@@ -1,0 +1,73 @@
+---
+title: "Avance Hito 1"
+subtitle: "Propuesta Técnica para el asistente de 40"
+author:
+    - name: Justin Guevara
+    - name: Jair Lezcano
+    - name: Jhosua Saa
+institute: "Escuela Politécnica Nacional — Facultad de Ingeniería de Sistemas"
+lang: es
+pdf-engine: xelatex
+classoption: 
+  - spanish
+  - es-tabla
+  - twocolumn
+include-in-header:
+  text: |
+    \institute{Escuela Politécnica Nacional --- Facultad de Ingeniería de Sistemas}
+    \setlength{\parskip}{0.5em}
+    \setlength{\parindent}{0pt}
+bibliography: ../ref.bib
+csl: https://raw.githubusercontent.com/citation-style-language/styles/master/ieee.csl
+format:
+  pdf:
+    documentclass: llncs
+    keep-tex: true
+    cite-method: citeproc
+---
+**Enlace al repositorio de GitHub**: \url{https://github.com/JhosuaS/asistente40_grupo3}
+
+## Definición Formal
+
+### Estados
+
+Se define el conjunto de estados $S$ como el conjunto de variables que conforma un estado observable en un turno específico, sea $s \in S$ un estado válido para un turno $t$ se modela como:
+
+$$s=(t, M_t, p, T_t, c_{prev}, V_t)$$
+
+* La mano actual del agente $M_t$
+* La posición en la ronda $p \in \{1, 2, 3, 4\}$
+* Las cartas que están sobre la mesa $T_t$
+* La última carta que se lanzó $c_{prev}$
+* La memoria de cartas vistas $V_t$
+
+El agente construye su estado a partir de las variables observables y las reglas del juego, sin embargo no puede conocer las manos de los demás jugadores ni las cartas que han lanzado, por lo que basado en un proceso estocástico sugiere la mejor jugada posible a partir de la memoria que ha construido en base las entradas de su entorno observable.
+
+### Acciones
+
+Para cualquier estado no terminal $s \in S$, el espacio de acciones legales $A(s)$ corresponde al conjunto de cartas disponibles en la mano del agente en ese turno:
+
+$$A(s) = \{a \mid a \in M_t\}$$
+
+Dado que el reglamento del 40 obliga a jugar exactamente una carta por turno sin posibilidad de pasar, el factor de ramificación disminuye de forma determinista desde $\vert{}A(s_1)\vert{} = 5$ en el primer turno hasta $\vert{}A(s_5)\vert{} = 1$ en el cierre de la mano
+
+### Función de Transición
+
+La función de transición $T(s, a) \rightarrow s'$ establece las condiciones válidas sobre las que es posible que una carta $\alpha$ tome una o más cartas de la mesa $T_t$
+
+* **Misma carta**: $\exists x \in T_t : x = \alpha$
+* **Sumar dos cartas**: $\exists x,y \in T_t (x \neq y): val(x) + val(y) = val(\alpha) \forall \alpha \in \{1, 2, ..., 7\}$
+* **Escalera ascendente**: si se cumple cualquiera de los eventos anteriores, se puede recoger de manera consecutiva $\{c_{k + 1}, c_{k + 2}, ...\} \subset T_t$ mientras se siga el orden $A-2-3-4-5-6-7-J-Q-K$
+
+Si no ocurre ninguno de los eventos la mesa se actualiza al siguiente turno incluyendo la carta lanzada $T_{t+1} = T_t \cup {c_k}$. En este caso a la memoria solo se añade la carta lanzada.
+
+Mientras que si ocurrió al menos alguno de los eventos, es decir que se levantó cartón de la mesa, el siguiente turno será $T_{t+1} = T_t - {c_k, c_{k+1}, c{k+2}, ...}$. La memoria se actualiza con todo el cartón que el jugador se llevó para cambiar las probabilidades de las cartas que siguen en juego, ya que son eventos sin reposición hasta el fin de la ronda.
+
+### Función de Utilidad
+
+La función de utilidad establece los siguientes casos:
+
+* $+2$ si se cumple la condición en que $\alpha = c_{prev}$, es decir 2 puntos por caída porque la carta lanzada es la carta que se lanzó en el turno anterior $t-1$
+* $+2$ si la jugada actual no dejó cartas en la mesa $T_t = \emptyset$
+
+El proyecto establece que el agente sigue sumando puntos de manera indefinida por su interacción con el jugador, y por tanto el jugador se hace responsable de los puntos obtenidos al final de cada ronda por el conteo de cartón.
